@@ -345,8 +345,16 @@ def main():
     logging.getLogger("httpx").setLevel(logging.WARNING)  # no per-request log I/O in the hot path
     cfg = yaml.safe_load(Path(args.config).read_text())
     release = next_release(cfg, args.at)
-    log.info("target release %s, booking date %s", release.isoformat(),
-             (release.date() + timedelta(days=cfg.get("days_ahead", 14))).isoformat())
+    booking_date = release.date() + timedelta(days=cfg.get("days_ahead", 14))
+    log.info("target release %s, booking date %s", release.isoformat(), booking_date.isoformat())
+
+    # Only book for the days you want (0=Mon ... 6=Sun). The scheduled task can run
+    # every day; on days whose release is a weekend date it just exits.
+    allowed = cfg.get("book_weekdays", [0, 1, 2, 3, 4, 5, 6])
+    if booking_date.weekday() not in allowed:
+        log.info("booking date is a %s - not in book_weekdays, nothing to do",
+                 booking_date.strftime("%A"))
+        sys.exit(0)
 
     async def go():
         bot = Bot(cfg, release, args.dry_run)

@@ -6,6 +6,7 @@
 
 release_time: "08:00"        # Europe/London
 days_ahead: 14
+book_weekdays: [0, 1, 2, 3, 4]   # 0=Mon ... 6=Sun -> weekdays only
 
 # "direct": slot ids are predictable (court id + date + time) -> book blind at 08:00.
 #           Fastest possible: one round-trip.
@@ -59,10 +60,14 @@ success:
   body_contains: null         # e.g. '"bookingId"'
 
 # Best first. Keys become ${vars} for the book request.
+# Weekday evenings 18:00-21:00. Court ids/times to be confirmed from captured traffic.
 preferences:
   - { court_id: "PADEL1", time: "19:00" }
   - { court_id: "PADEL2", time: "19:00" }
   - { court_id: "PADEL1", time: "18:00" }
+  - { court_id: "PADEL2", time: "18:00" }
+  - { court_id: "PADEL1", time: "20:00" }
+  - { court_id: "PADEL2", time: "20:00" }
 
 timing:
   login_lead_s: 90            # log in this long before release
