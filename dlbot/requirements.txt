@@ -1,0 +1,3 @@
+httpx[http2]>=0.27
+PyYAML>=6
+tzdata; sys_platform == "win32"

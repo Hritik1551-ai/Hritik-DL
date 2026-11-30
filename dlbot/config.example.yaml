@@ -1,0 +1,77 @@
+# Copy to config.yaml (git-ignored) and fill in from your captured app traffic.
+# Every ${var} below is substituted from `vars`, from values extracted at login,
+# from the chosen preference, or from these built-ins:
+#   ${date}      booking date (release day + days_ahead) as YYYY-MM-DD
+#   ${date_dmy}  same as DD/MM/YYYY
+
+release_time: "08:00"        # Europe/London
+days_ahead: 14
+
+# "direct": slot ids are predictable (court id + date + time) -> book blind at 08:00.
+#           Fastest possible: one round-trip.
+# "lookup": need to read availability first to get a slot id -> poll then book.
+#           Two round-trips; needs hooks_file.
+mode: direct
+hooks_file: null             # e.g. hooks.py (required for mode: lookup)
+
+vars:
+  club_id: "REPLACE_ME"
+  member_id: "REPLACE_ME"
+  username: "REPLACE_ME"
+  password: "REPLACE_ME"      # better: keep this file private / chmod 600
+
+default_headers:
+  user-agent: "REPLACE_WITH_APP_USER_AGENT"
+  accept: "application/json"
+
+login:
+  method: POST
+  url: "https://REPLACE_HOST/auth/login"
+  json: { username: "${username}", password: "${password}" }
+  extract:                    # var name -> dotted path in the JSON response
+    token: "access_token"
+
+# A cheap authenticated GET on the SAME host as bookings. Used for clock sync
+# and to keep connections warm.
+warmup_url: "https://REPLACE_HOST/api/clubs/${club_id}"
+warmup_headers:
+  authorization: "Bearer ${token}"
+
+availability:                 # only used in lookup mode
+  method: GET
+  url: "https://REPLACE_HOST/api/clubs/${club_id}/padel/availability?date=${date}"
+  headers: { authorization: "Bearer ${token}" }
+
+book:
+  method: POST
+  url: "https://REPLACE_HOST/api/bookings"
+  headers: { authorization: "Bearer ${token}" }
+  json:
+    clubId: "${club_id}"
+    memberId: "${member_id}"
+    courtId: "${court_id}"
+    date: "${date}"
+    startTime: "${time}"
+    duration: 60
+
+success:
+  status: [200, 201]
+  body_contains: null         # e.g. '"bookingId"'
+
+# Best first. Keys become ${vars} for the book request.
+preferences:
+  - { court_id: "PADEL1", time: "19:00" }
+  - { court_id: "PADEL2", time: "19:00" }
+  - { court_id: "PADEL1", time: "18:00" }
+
+timing:
+  login_lead_s: 90            # log in this long before release
+  warm_lead_s: 4              # re-touch connections this long before release
+  connections: 4              # parallel pre-opened HTTP/2 connections
+  fire_offset_ms: 0           # fine-tune: negative = earlier. Tune from logs.
+  burst: 6                    # attempts per preference
+  spacing_ms: 15              # gap between attempts in a burst
+  pref_gap_ms: 5              # stagger between preferences
+  max_prefs_in_burst: 3
+  poll_ms: 40                 # lookup mode: availability poll interval
+  give_up_after_s: 20
