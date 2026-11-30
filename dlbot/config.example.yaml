@@ -53,21 +53,30 @@ book:
     courtId: "${court_id}"
     date: "${date}"
     startTime: "${time}"
-    duration: 60
+    duration: 60               # padel slots are 60 min
 
 success:
   status: [200, 201]
   body_contains: null         # e.g. '"bookingId"'
 
-# Best first. Keys become ${vars} for the book request.
-# Weekday evenings 18:00-21:00. Court ids/times to be confirmed from captured traffic.
+# Tried in this order. Weekday evenings, 60 min, courts 1-3 at the home club.
+# 18:00-21:00 starts are all equally wanted, so the first four entries cover
+# four different times on different courts: the first wave of the burst gives the
+# best chance of winning *something* if rival bots all aim at the same slot.
+# Real court ids get filled in from the captured traffic.
 preferences:
-  - { court_id: "PADEL1", time: "19:00" }
-  - { court_id: "PADEL2", time: "19:00" }
-  - { court_id: "PADEL1", time: "18:00" }
-  - { court_id: "PADEL2", time: "18:00" }
-  - { court_id: "PADEL1", time: "20:00" }
-  - { court_id: "PADEL2", time: "20:00" }
+  - { court_id: "COURT1", time: "18:00" }
+  - { court_id: "COURT2", time: "19:00" }
+  - { court_id: "COURT3", time: "20:00" }
+  - { court_id: "COURT1", time: "21:00" }
+  - { court_id: "COURT2", time: "18:00" }
+  - { court_id: "COURT3", time: "19:00" }
+  - { court_id: "COURT1", time: "20:00" }
+  - { court_id: "COURT2", time: "21:00" }
+  - { court_id: "COURT3", time: "18:00" }
+  - { court_id: "COURT1", time: "19:00" }
+  - { court_id: "COURT2", time: "20:00" }
+  - { court_id: "COURT3", time: "21:00" }
 
 timing:
   login_lead_s: 90            # log in this long before release
@@ -77,6 +86,6 @@ timing:
   burst: 6                    # attempts per preference
   spacing_ms: 15              # gap between attempts in a burst
   pref_gap_ms: 5              # stagger between preferences
-  max_prefs_in_burst: 3
+  max_prefs_in_burst: 4       # slots fired at in the first wave
   poll_ms: 40                 # lookup mode: availability poll interval
   give_up_after_s: 20
