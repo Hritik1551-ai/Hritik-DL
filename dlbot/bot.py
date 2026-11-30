@@ -21,7 +21,7 @@ import statistics
 import sys
 import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from string import Template
@@ -134,6 +134,25 @@ async def sleep_until(local_ts: float):
         await asyncio.sleep(0)
 
 
+def build_preferences(cfg: dict, day: "date") -> list[dict]:
+    """
+    Preferences for a booking date. With `schedule`, pick weekday/weekend times
+    and interleave them across courts so the first few attempts each target a
+    *different* start time on a *different* court (all times are equally wanted,
+    so spreading the first wave beats rival bots that all aim at one slot).
+    Falls back to an explicit `preferences` list.
+    """
+    sched = cfg.get("schedule")
+    if not sched:
+        return cfg["preferences"]
+    rule = sched["weekend" if day.weekday() >= 5 else "weekday"]
+    if not rule:
+        return []
+    times, courts = rule["times"], rule["courts"]
+    return [{"court_id": courts[(t + r) % len(courts)], "time": times[t]}
+            for r in range(len(courts)) for t in range(len(times))]
+
+
 # --------------------------------------------------------------------------- #
 # Bot
 # --------------------------------------------------------------------------- #
@@ -150,6 +169,7 @@ class Bot:
             "date": target_date.isoformat(),
             "date_dmy": target_date.strftime("%d/%m/%Y"),
         }
+        self.prefs = build_preferences(cfg, target_date)
         n = self.timing.get("connections", 4)
         limits = httpx.Limits(max_connections=1, max_keepalive_connections=1)
         # Several independent clients = several independent TCP+TLS connections,
@@ -189,7 +209,7 @@ class Bot:
 
     # -- phase 3: the race ----------------------------------------------------
     def booking_requests(self, availability: dict | None) -> list[Prepared]:
-        prefs = self.cfg["preferences"]
+        prefs = self.prefs
         out = []
         for i, pref in enumerate(prefs):
             v = {**self.vars, **pref}
@@ -348,13 +368,13 @@ def main():
     booking_date = release.date() + timedelta(days=cfg.get("days_ahead", 14))
     log.info("target release %s, booking date %s", release.isoformat(), booking_date.isoformat())
 
-    # Only book for the days you want (0=Mon ... 6=Sun). The scheduled task can run
-    # every day; on days whose release is a weekend date it just exits.
-    allowed = cfg.get("book_weekdays", [0, 1, 2, 3, 4, 5, 6])
-    if booking_date.weekday() not in allowed:
-        log.info("booking date is a %s - not in book_weekdays, nothing to do",
-                 booking_date.strftime("%A"))
+    # The scheduled task runs every day; a day type with no slots just exits.
+    prefs = build_preferences(cfg, booking_date)
+    if not prefs:
+        log.info("no slots wanted on a %s - nothing to do", booking_date.strftime("%A"))
         sys.exit(0)
+    log.info("%s: %d slots, first wave: %s", booking_date.strftime("%A"), len(prefs),
+             ", ".join(f"{p['time']} {p['court_id']}" for p in prefs[:cfg.get("timing", {}).get("max_prefs_in_burst", 3)]))
 
     async def go():
         bot = Bot(cfg, release, args.dry_run)

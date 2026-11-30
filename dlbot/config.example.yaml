@@ -6,7 +6,6 @@
 
 release_time: "08:00"        # Europe/London
 days_ahead: 9                # 08:00 today opens the date 9 days ahead (confirmed in app)
-book_weekdays: [0, 1, 2, 3, 4]   # 0=Mon ... 6=Sun -> weekdays only
 
 # "direct": slot ids are predictable (court id + date + time) -> book blind at 08:00.
 #           Fastest possible: one round-trip.
@@ -59,24 +58,17 @@ success:
   status: [200, 201]
   body_contains: null         # e.g. '"bookingId"'
 
-# Tried in this order. Weekday evenings, 60 min, courts 1-3 at the home club.
-# 18:00-21:00 starts are all equally wanted, so the first four entries cover
-# four different times on different courts: the first wave of the burst gives the
-# best chance of winning *something* if rival bots all aim at the same slot.
-# Real court ids get filled in from the captured traffic.
-preferences:
-  - { court_id: "COURT1", time: "18:00" }
-  - { court_id: "COURT2", time: "19:00" }
-  - { court_id: "COURT3", time: "20:00" }
-  - { court_id: "COURT1", time: "21:00" }
-  - { court_id: "COURT2", time: "18:00" }
-  - { court_id: "COURT3", time: "19:00" }
-  - { court_id: "COURT1", time: "20:00" }
-  - { court_id: "COURT2", time: "21:00" }
-  - { court_id: "COURT3", time: "18:00" }
-  - { court_id: "COURT1", time: "19:00" }
-  - { court_id: "COURT2", time: "20:00" }
-  - { court_id: "COURT3", time: "21:00" }
+# Start times wanted for each kind of day (60-min slots, courts 1-3). All times
+# in a list are equally wanted; the bot interleaves them across courts so its
+# first wave hits different times on different courts. Set a day type to null
+# to never book it. Real court ids get filled in from the captured traffic.
+schedule:
+  weekday:                    # Mon-Fri
+    times: ["18:00", "19:00", "20:00", "21:00"]
+    courts: ["COURT1", "COURT2", "COURT3"]
+  weekend:                    # Sat-Sun
+    times: ["15:00", "16:00", "17:00", "18:00", "19:00", "20:00"]
+    courts: ["COURT1", "COURT2", "COURT3"]
 
 timing:
   login_lead_s: 90            # log in this long before release
