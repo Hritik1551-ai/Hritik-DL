@@ -1,6 +1,6 @@
 # DL Padel Sniper
 
-Books David Lloyd padel courts the moment they are released (08:00 UK, 14 days ahead).
+Books David Lloyd padel courts the moment they are released (08:00 UK, 9 days ahead).
 
 ## How it wins the race
 

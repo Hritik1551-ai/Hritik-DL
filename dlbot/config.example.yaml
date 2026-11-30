@@ -5,7 +5,7 @@
 #   ${date_dmy}  same as DD/MM/YYYY
 
 release_time: "08:00"        # Europe/London
-days_ahead: 14
+days_ahead: 9                # 08:00 today opens the date 9 days ahead (confirmed in app)
 book_weekdays: [0, 1, 2, 3, 4]   # 0=Mon ... 6=Sun -> weekdays only
 
 # "direct": slot ids are predictable (court id + date + time) -> book blind at 08:00.
